@@ -143,7 +143,7 @@ export function createFedlexServer(): Server {
       {
         name: "list_amendments",
         description:
-          "List consolidation version dates for a Swiss federal act. Returns the dates each consolidated version took effect.",
+          "List consolidation version dates for a Swiss federal act. Returns the date each consolidated version takes effect. The list can include versions already published but not yet in force; these are marked as future, and the version in force today is marked as current.",
         inputSchema: {
           type: "object" as const,
           properties: {

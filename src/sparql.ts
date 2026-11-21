@@ -203,21 +203,26 @@ export async function searchByTitle(
  * List consolidation versions for an act (each version = an amendment took effect).
  * Since OC→CC links don't exist in the SPARQL graph, we list the consolidation dates.
  */
+type VersionStatus = "past" | "current" | "future";
+
 const AMENDMENT_LABELS: Record<Language, {
-  fromTo: (from: string, to: string) => string;
-  fromCurrent: (from: string) => string;
+  range: (from: string, to?: string) => string;
+  status: Record<VersionStatus, string>;
 }> = {
   fr: {
-    fromTo: (from, to) => `Version en vigueur du ${from} au ${to}`,
-    fromCurrent: (from) => `Version en vigueur depuis le ${from} (actuelle)`,
+    range: (from, to) =>
+      to ? `Version en vigueur du ${from} au ${to}` : `Version en vigueur dès le ${from}`,
+    status: { past: "", current: " (actuelle)", future: " (future, pas encore en vigueur)" },
   },
   de: {
-    fromTo: (from, to) => `Fassung in Kraft vom ${from} bis ${to}`,
-    fromCurrent: (from) => `Fassung in Kraft seit dem ${from} (aktuell)`,
+    range: (from, to) =>
+      to ? `Fassung in Kraft vom ${from} bis ${to}` : `Fassung in Kraft ab dem ${from}`,
+    status: { past: "", current: " (aktuell)", future: " (künftig, noch nicht in Kraft)" },
   },
   it: {
-    fromTo: (from, to) => `Versione in vigore dal ${from} al ${to}`,
-    fromCurrent: (from) => `Versione in vigore dal ${from} (attuale)`,
+    range: (from, to) =>
+      to ? `Versione in vigore dal ${from} al ${to}` : `Versione in vigore dal ${from}`,
+    status: { past: "", current: " (attuale)", future: " (futura, non ancora in vigore)" },
   },
 };
 
@@ -239,13 +244,33 @@ export async function listAmendments(
 
   const results = await executeSparql(query);
   const labels = AMENDMENT_LABELS[language];
-  return results.map((r) => ({
-    uri: r["consolidation"]!.value,
-    date: r["dateStart"]!.value,
-    title: r["dateEnd"]?.value
-      ? labels.fromTo(r["dateStart"]!.value, r["dateEnd"]!.value)
-      : labels.fromCurrent(r["dateStart"]!.value),
-  }));
+
+  // Fedlex publishes consolidations before they take effect, so a missing end
+  // date does not mean "in force". The current version is the latest one that
+  // has already started — the same rule getLatestConsolidation applies. ISO
+  // dates compare correctly as strings.
+  const today = new Date().toISOString().split("T")[0]!;
+  const currentStart = results
+    .map((r) => r["dateStart"]!.value)
+    .filter((start) => start <= today)
+    .sort()
+    .pop();
+
+  return results.map((r) => {
+    const start = r["dateStart"]!.value;
+    const end = r["dateEnd"]?.value;
+    const status: VersionStatus =
+      start > today
+        ? "future"
+        : start === currentStart && (!end || end >= today)
+          ? "current"
+          : "past";
+    return {
+      uri: r["consolidation"]!.value,
+      date: start,
+      title: labels.range(start, end) + labels.status[status],
+    };
+  });
 }
 
 function escapeSparql(str: string): string {
