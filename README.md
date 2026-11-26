@@ -30,10 +30,9 @@ https://mcp.fedlex-connector.ch
 **claude.ai / Claude Desktop:**
 
 1. Go to [claude.ai](https://claude.ai)
-2. Click **Customize** (*Anpassen* / *Personnaliser* / *Personalizza*) in the sidebar
-3. Click **Connectors**
-4. Click **+** → **Add connector**
-5. Click **Add custom connector** and paste the URL: `https://mcp.fedlex-connector.ch`
+2. Click **Plugins** in the sidebar
+3. Click **Add** → **Add custom connector**
+4. Paste the URL into "MCP server URL": `https://mcp.fedlex-connector.ch`
 
 We suggest naming it "Fedlex Connector".
 
