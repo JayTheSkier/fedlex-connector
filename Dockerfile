@@ -1,4 +1,5 @@
-FROM node:22-slim
+# 22.24+ required: older 22.x can crash the process when Fedlex closes a connection mid-read
+FROM node:22.24-slim
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
